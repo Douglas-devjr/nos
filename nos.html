@@ -1,0 +1,2415 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>O Nosso Universo</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Josefin+Sans:wght@100;200;300&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --gold: #f0c060;
+        --silver: #c8d8f0;
+        --deep: #020a1c;
+        --err: #cc3355;
+        --white: #eef4ff;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+        font-family: "Josefin Sans", sans-serif;
+        color: var(--white);
+        user-select: none;
+      }
+
+      canvas#bgCanvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      /* screens */
+      .screen {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 1.6s ease;
+      }
+
+      .screen.active {
+        opacity: 1;
+        pointer-events: all;
+      }
+
+      /* intro */
+      #intro {
+        text-align: center;
+        padding: 40px;
+      }
+
+      .intro-eyebrow {
+        font-weight: 100;
+        font-size: 0.65rem;
+        letter-spacing: 0.7em;
+        color: var(--silver);
+        text-transform: uppercase;
+        margin-bottom: 32px;
+        opacity: 0;
+        animation: fadeSlideUp 1s ease 0.5s forwards;
+      }
+
+      .intro-headline {
+        font-family: "Cormorant Garamond", serif;
+        font-weight: 300;
+        font-size: clamp(2.8rem, 7vw, 5.5rem);
+        color: var(--white);
+        line-height: 1.1;
+        margin-bottom: 12px;
+        opacity: 0;
+        animation: fadeSlideUp 1s ease 0.9s forwards;
+      }
+
+      .intro-headline em {
+        font-style: italic;
+        color: var(--gold);
+      }
+
+      .intro-divider {
+        width: 60px;
+        height: 1px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--gold),
+          transparent
+        );
+        margin: 28px auto;
+        opacity: 0;
+        animation: fadeSlideUp 1s ease 1.3s forwards;
+      }
+
+      .intro-sky-text {
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+        font-weight: 300;
+        color: var(--gold);
+        max-width: 580px;
+        width: 100%;
+        line-height: 2;
+        height: 10em;
+        overflow: hidden;
+        margin-bottom: 52px;
+        text-align: center;
+      }
+
+      .btn-enter {
+        font-family: "Josefin Sans", sans-serif;
+        font-weight: 200;
+        font-size: 0.65rem;
+        letter-spacing: 0.5em;
+        text-transform: uppercase;
+        color: var(--gold);
+        background: transparent;
+        border: 1px solid rgba(240, 192, 96, 0.35);
+        padding: 18px 52px;
+        cursor: pointer;
+        transition: all 0.5s ease;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .btn-enter.show {
+        opacity: 1;
+        pointer-events: all;
+        animation: fadeSlideUp 0.8s ease forwards;
+      }
+
+      .btn-enter:hover {
+        background: rgba(240, 192, 96, 0.08);
+        border-color: var(--gold);
+        box-shadow: 0 0 40px rgba(240, 192, 96, 0.15);
+        letter-spacing: 0.65em;
+      }
+
+      /* progress bar (top right) */
+      .progress-wrap {
+        position: fixed;
+        top: 36px;
+        right: 40px;
+        text-align: right;
+        z-index: 15;
+        opacity: 0;
+        transition: opacity 1s ease;
+      }
+
+      .progress-wrap.show {
+        opacity: 1;
+      }
+
+      .progress-label {
+        font-weight: 100;
+        font-size: 0.6rem;
+        letter-spacing: 0.35em;
+        text-transform: uppercase;
+        color: rgba(200, 216, 240, 0.35);
+        margin-bottom: 8px;
+      }
+
+      .progress-bar {
+        width: 100px;
+        height: 1px;
+        background: rgba(200, 216, 240, 0.1);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, transparent, var(--gold));
+        transition: width 1.2s ease;
+        width: 0;
+      }
+
+      /* estilos do botão de teste de final removidos */
+
+      /* star — shown one at a time in screen center */
+      .star-beacon {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 20;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 1.2s ease;
+      }
+
+      .star-beacon.visible {
+        opacity: 1;
+        pointer-events: all;
+      }
+
+      .star-beacon-glow {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(220, 235, 255, 0.18) 0%,
+          transparent 70%
+        );
+        pointer-events: none;
+      }
+
+      .star-beacon-dot {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--white);
+        box-shadow:
+          0 0 14px 5px rgba(220, 230, 255, 0.9),
+          0 0 30px 8px rgba(180, 210, 255, 0.5);
+        cursor: pointer;
+        position: relative;
+        z-index: 2;
+        animation: beaconPulse 2s ease-in-out infinite;
+      }
+
+      .star-beacon-rings {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+      }
+
+      .star-beacon-rings .ring {
+        position: absolute;
+        border-radius: 50%;
+        border: 1px solid rgba(200, 220, 255, 0.2);
+        animation: ringExpand 3s ease-out infinite;
+      }
+
+      .star-beacon-rings .ring:nth-child(1) {
+        width: 60px;
+        height: 60px;
+        margin: -30px 0 0 -30px;
+      }
+
+      .star-beacon-rings .ring:nth-child(2) {
+        width: 100px;
+        height: 100px;
+        margin: -50px 0 0 -50px;
+        animation-delay: 1s;
+      }
+
+      .star-beacon-rings .ring:nth-child(3) {
+        width: 140px;
+        height: 140px;
+        margin: -70px 0 0 -70px;
+        animation-delay: 2s;
+      }
+
+      .star-beacon-name {
+        font-weight: 100;
+        font-size: 0.55rem;
+        letter-spacing: 0.4em;
+        text-transform: uppercase;
+        color: rgba(200, 216, 240, 0.5);
+        margin-top: 32px;
+        white-space: nowrap;
+      }
+
+      .star-beacon-prompt {
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: 0.9rem;
+        color: rgba(240, 192, 96, 0.6);
+        margin-top: 10px;
+        animation: hintPulse 2.5s ease-in-out infinite;
+      }
+
+      /* final star — more dramatic */
+      .star-beacon.is-final .star-beacon-dot {
+        width: 22px;
+        height: 22px;
+        background: radial-gradient(
+          circle,
+          #fff 20%,
+          var(--gold) 65%,
+          transparent 100%
+        );
+        box-shadow:
+          0 0 18px 8px rgba(240, 192, 96, 1),
+          0 0 55px 20px rgba(240, 192, 96, 0.6),
+          0 0 110px 45px rgba(240, 192, 96, 0.25);
+        animation: finalBeaconPulse 2.2s ease-in-out infinite;
+      }
+
+      .star-beacon.is-final .star-beacon-glow {
+        background: radial-gradient(
+          circle,
+          rgba(240, 192, 96, 0.22) 0%,
+          transparent 70%
+        );
+        width: 200px;
+        height: 200px;
+      }
+
+      .star-beacon.is-final .star-beacon-rings .ring {
+        border-color: rgba(240, 192, 96, 0.25);
+      }
+
+      .star-beacon.is-final .star-beacon-name {
+        color: rgba(240, 192, 96, 0.7);
+      }
+
+      .star-beacon.is-final .star-beacon-prompt {
+        color: rgba(240, 192, 96, 0.8);
+      }
+
+      /* modal */
+      #modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 20, 0.94);
+        backdrop-filter: blur(16px) saturate(0.4);
+        z-index: 100;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 40px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.65s ease;
+      }
+
+      #modal.open {
+        opacity: 1;
+        pointer-events: all;
+      }
+
+      .modal-back {
+        position: absolute;
+        top: 32px;
+        left: 36px;
+        font-weight: 100;
+        font-size: 0.58rem;
+        letter-spacing: 0.4em;
+        text-transform: uppercase;
+        color: rgba(200, 216, 240, 0.35);
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        transition: all 0.35s ease;
+        padding: 8px 4px;
+      }
+
+      .modal-back-line {
+        display: block;
+        width: 24px;
+        height: 1px;
+        background: rgba(200, 216, 240, 0.3);
+        transition: all 0.35s ease;
+      }
+
+      .modal-back:hover {
+        color: var(--silver);
+      }
+
+      .modal-back:hover .modal-back-line {
+        width: 36px;
+        background: rgba(200, 216, 240, 0.7);
+      }
+
+      .modal-star-name {
+        font-weight: 100;
+        font-size: 0.6rem;
+        letter-spacing: 0.55em;
+        text-transform: uppercase;
+        color: var(--gold);
+        margin-bottom: 44px;
+        opacity: 0.7;
+      }
+
+      .modal-question {
+        font-family: "Cormorant Garamond", serif;
+        font-size: clamp(1.4rem, 3.2vw, 2.1rem);
+        font-weight: 300;
+        text-align: center;
+        color: var(--white);
+        max-width: 620px;
+        line-height: 1.65;
+        margin-bottom: 48px;
+      }
+
+      .modal-options {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+        max-width: 520px;
+      }
+
+      .opt-btn {
+        font-family: "Josefin Sans", sans-serif;
+        font-weight: 200;
+        font-size: 0.72rem;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        background: transparent;
+        border: 1px solid rgba(200, 216, 240, 0.15);
+        color: rgba(200, 216, 240, 0.7);
+        padding: 16px 30px;
+        text-align: left;
+        cursor: pointer;
+        transition: all 0.35s ease;
+      }
+
+      .opt-btn:hover:not(:disabled) {
+        border-color: rgba(240, 192, 96, 0.4);
+        color: var(--gold);
+      }
+
+      .opt-btn:disabled {
+        cursor: default;
+      }
+
+      .opt-btn.is-correct {
+        border-color: var(--gold);
+        color: var(--gold);
+        background: rgba(240, 192, 96, 0.07);
+      }
+
+      .opt-btn.is-wrong {
+        border-color: var(--err);
+        color: var(--err);
+        background: rgba(200, 50, 80, 0.07);
+      }
+
+      .modal-feedback {
+        margin-top: 40px;
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: clamp(1rem, 2vw, 1.2rem);
+        text-align: center;
+        max-width: 550px;
+        line-height: 1.75;
+        min-height: 2.5em;
+        opacity: 0;
+        transition: opacity 0.8s ease;
+      }
+
+      .modal-feedback.show {
+        opacity: 1;
+      }
+
+      .modal-feedback.fb-correct {
+        color: var(--gold);
+      }
+
+      .modal-feedback.fb-wrong {
+        color: rgba(200, 216, 240, 0.5);
+      }
+
+      .modal-continue {
+        margin-top: 32px;
+        font-family: "Josefin Sans", sans-serif;
+        font-weight: 200;
+        font-size: 0.6rem;
+        letter-spacing: 0.4em;
+        text-transform: uppercase;
+        color: rgba(240, 192, 96, 0.5);
+        background: transparent;
+        border: 1px solid rgba(240, 192, 96, 0.2);
+        padding: 14px 40px;
+        cursor: pointer;
+        transition: all 0.4s ease;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .modal-continue.show {
+        opacity: 1;
+        pointer-events: all;
+        animation: fadeSlideUp 0.6s ease forwards;
+      }
+
+      .modal-continue:hover {
+        color: var(--gold);
+        border-color: var(--gold);
+        background: rgba(240, 192, 96, 0.06);
+      }
+
+      /* finale */
+      #finale {
+        position: fixed;
+        inset: 0;
+        background: #000;
+        z-index: 200;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 2.5s ease;
+      }
+
+      #finale.active {
+        opacity: 1;
+        pointer-events: all;
+      }
+
+      #finaleCanvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+        pointer-events: none;
+      }
+
+      .finale-burst {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 5;
+      }
+
+      .finale-burst-dot {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: radial-gradient(circle, #fff 30%, var(--gold) 70%);
+        box-shadow:
+          0 0 30px 15px rgba(240, 192, 96, 1),
+          0 0 80px 30px rgba(240, 192, 96, 0.6),
+          0 0 140px 50px rgba(240, 192, 96, 0.3);
+      }
+
+      .finale-content {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        max-width: 720px;
+        padding: 24px 40px;
+        opacity: 0;
+        transition: opacity 2s ease;
+      }
+
+      .finale-content.show {
+        opacity: 1;
+      }
+
+      .finale-scroll-viewport {
+        width: 100%;
+        height: 75vh;
+        overflow-y: auto;
+        overflow-x: hidden;
+        scroll-behavior: auto;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+
+      .finale-scroll-viewport::-webkit-scrollbar {
+        display: none;
+      }
+
+      .finale-scroll-end-spacer {
+        height: 0;
+        min-height: 0;
+        transition: min-height 0.5s ease;
+      }
+
+      .finale-scroll-end-spacer.visible {
+        height: 100vh;
+        min-height: 400px;
+      }
+
+      .finale-resurrection {
+        position: fixed;
+        inset: 0;
+        z-index: 300;
+        background: #000;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 5s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .finale-resurrection.active {
+        opacity: 1;
+        pointer-events: all;
+      }
+
+      .finale-resurrection-inner {
+        text-align: center;
+        max-width: 520px;
+        padding: 32px 24px;
+      }
+
+      .finale-resurrection-question {
+        font-family: "Cormorant Garamond", serif;
+        font-size: clamp(1.4rem, 3vw, 2rem);
+        font-weight: 300;
+        color: var(--white);
+        line-height: 1.6;
+        margin-bottom: 26px;
+      }
+
+      .finale-resurrection-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .btn-restart {
+        font-family: "Josefin Sans", sans-serif;
+        font-weight: 200;
+        font-size: 0.7rem;
+        letter-spacing: 0.35em;
+        text-transform: uppercase;
+        padding: 14px 36px;
+        border-radius: 999px;
+        border: 1px solid rgba(240, 192, 96, 0.3);
+        background: rgba(240, 192, 96, 0.06);
+        color: rgba(240, 192, 96, 0.9);
+        cursor: pointer;
+        transition: all 0.35s ease;
+      }
+
+      .btn-restart:hover {
+        border-color: var(--gold);
+        background: rgba(240, 192, 96, 0.16);
+        color: var(--gold);
+        box-shadow: 0 0 35px rgba(240, 192, 96, 0.3);
+      }
+
+      .btn-restart-secondary {
+        border-color: rgba(200, 216, 240, 0.4);
+        background: transparent;
+        color: rgba(200, 216, 240, 0.8);
+      }
+
+      .btn-restart-secondary:hover {
+        border-color: rgba(200, 216, 240, 0.9);
+        background: rgba(200, 216, 240, 0.1);
+        color: var(--white);
+      }
+
+      .finale-scroll-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 24px 0 80px;
+        min-height: min-content;
+      }
+
+      .finale-pre {
+        font-weight: 100;
+        font-size: 0.6rem;
+        letter-spacing: 0.6em;
+        text-transform: uppercase;
+        color: rgba(240, 192, 96, 0.6);
+        margin-bottom: 40px;
+      }
+
+      .finale-text {
+        font-family: "Cormorant Garamond", serif;
+        font-style: italic;
+        font-size: clamp(1.2rem, 2.6vw, 1.75rem);
+        font-weight: 300;
+        color: var(--white);
+        line-height: 2;
+        text-shadow: 0 0 40px rgba(240, 192, 96, 0.2);
+      }
+
+      .finale-name {
+        font-family: "Cormorant Garamond", serif;
+        font-size: clamp(2rem, 4.5vw, 3.5rem);
+        font-weight: 300;
+        color: var(--gold);
+        margin-top: 40px;
+        text-shadow: 0 0 40px rgba(240, 192, 96, 0.55);
+        opacity: 0;
+        transition: opacity 2.5s ease;
+      }
+
+      .finale-photos {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 32px;
+        margin-top: 48px;
+        padding-bottom: 60px;
+      }
+
+      .finale-polaroid {
+        width: 100%;
+        max-width: 340px;
+        opacity: 0;
+        animation: finalePhotoFadeIn 1.2s ease forwards;
+      }
+
+      .finale-polaroid-inner {
+        background: #fdfdfd;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow:
+          0 8px 40px rgba(240, 192, 96, 0.25),
+          0 18px 60px rgba(0, 0, 0, 0.55);
+        padding: 10px 10px 18px;
+        transform-origin: center center;
+      }
+
+      .finale-polaroid:nth-child(odd) .finale-polaroid-inner {
+        transform: rotate(-3deg);
+      }
+
+      .finale-polaroid:nth-child(even) .finale-polaroid-inner {
+        transform: rotate(3deg);
+      }
+
+      .finale-photo {
+        width: 100%;
+        display: block;
+        border-radius: 8px;
+        object-fit: cover;
+      }
+
+      .finale-polaroid-caption {
+        margin-top: 10px;
+        font-family: "Cormorant Garamond", serif;
+        font-size: 0.95rem;
+        color: #444;
+        text-align: center;
+        line-height: 1.4;
+      }
+
+      .finale-photos-nav {
+        margin-top: 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .finale-photos-counter {
+        font-weight: 100;
+        font-size: 0.65rem;
+        letter-spacing: 0.35em;
+        text-transform: uppercase;
+        color: rgba(100, 110, 130, 0.9);
+      }
+
+      .finale-photos-buttons {
+        display: flex;
+        gap: 10px;
+      }
+
+      .finale-photos-arrow {
+        min-width: 42px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(100, 110, 130, 0.4);
+        background: rgba(255, 255, 255, 0.14);
+        color: #333;
+        font-family: "Josefin Sans", sans-serif;
+        font-size: 0.75rem;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .finale-photos-arrow:hover:not(:disabled) {
+        border-color: rgba(240, 192, 96, 0.8);
+        background: rgba(240, 192, 96, 0.16);
+        color: #000;
+        box-shadow: 0 0 20px rgba(240, 192, 96, 0.35);
+      }
+
+      .finale-photos-arrow:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+
+      @keyframes finalePhotoFadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(24px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      #heartsLayer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 8;
+      }
+
+      .heart-p {
+        position: absolute;
+        bottom: -30px;
+        animation: floatUp linear forwards;
+        opacity: 0;
+      }
+
+      /* keyframes */
+      @keyframes fadeSlideUp {
+        from {
+          opacity: 0;
+          transform: translateY(24px);
+        }
+
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes beaconPulse {
+        0%,
+        100% {
+          transform: scale(1);
+          box-shadow:
+            0 0 14px 5px rgba(220, 230, 255, 0.9),
+            0 0 30px 8px rgba(180, 210, 255, 0.5);
+        }
+
+        50% {
+          transform: scale(1.35);
+          box-shadow:
+            0 0 22px 10px rgba(255, 255, 255, 1),
+            0 0 50px 18px rgba(200, 220, 255, 0.7);
+        }
+      }
+
+      @keyframes finalBeaconPulse {
+        0%,
+        100% {
+          transform: scale(1);
+          box-shadow:
+            0 0 18px 8px rgba(240, 192, 96, 1),
+            0 0 55px 20px rgba(240, 192, 96, 0.55);
+        }
+
+        50% {
+          transform: scale(1.4);
+          box-shadow:
+            0 0 30px 14px rgba(240, 192, 96, 1),
+            0 0 80px 35px rgba(240, 192, 96, 0.75),
+            0 0 140px 60px rgba(240, 192, 96, 0.35);
+        }
+      }
+
+      @keyframes ringExpand {
+        0% {
+          transform: scale(0.3);
+          opacity: 0.6;
+        }
+
+        100% {
+          transform: scale(2.2);
+          opacity: 0;
+        }
+      }
+
+      @keyframes hintPulse {
+        0%,
+        100% {
+          opacity: 0.4;
+        }
+
+        50% {
+          opacity: 0.9;
+        }
+      }
+
+      @keyframes burstExpand {
+        0% {
+          transform: scale(1);
+          opacity: 1;
+        }
+
+        55% {
+          transform: scale(35);
+          opacity: 0.4;
+        }
+
+        100% {
+          transform: scale(60);
+          opacity: 0;
+        }
+      }
+
+      @keyframes floatUp {
+        0% {
+          transform: translateX(var(--dx)) translateY(0);
+          opacity: 1;
+        }
+
+        100% {
+          transform: translateX(var(--dx2)) translateY(-110vh);
+          opacity: 0;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <canvas id="bgCanvas"></canvas>
+    <section id="intro" class="screen">
+      <div class="intro-eyebrow">✦ 2 meses ✦</div>
+      <h1 class="intro-headline">O Nosso Céu <em>✦</em></h1>
+      <div class="intro-divider"></div>
+      <div id="skyText" class="intro-sky-text"></div>
+      <button id="btnEnter" class="btn-enter" onclick="goToMap()">
+        Explorar o nosso universo
+      </button>
+    </section>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-label" id="progressLabel">0 / 6 estrelas</div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <!-- Single star beacon shown one at a time -->
+    <div class="star-beacon" id="starBeacon">
+      <div class="star-beacon-rings">
+        <div class="ring"></div>
+        <div class="ring"></div>
+        <div class="ring"></div>
+      </div>
+      <div class="star-beacon-glow"></div>
+      <div class="star-beacon-dot" id="beaconDot"></div>
+      <div class="star-beacon-name" id="beaconName"></div>
+      <div class="star-beacon-prompt" id="beaconPrompt">
+        Clique para explorar
+      </div>
+    </div>
+
+    <div id="modal">
+      <div class="modal-star-name" id="mStarName"></div>
+      <div class="modal-question" id="mQuestion"></div>
+      <div class="modal-options" id="mOptions"></div>
+      <div class="modal-feedback" id="mFeedback"></div>
+      <button
+        class="modal-continue"
+        id="btnContinue"
+        onclick="continueJourney()"
+      >
+        Continuar a jornada →
+      </button>
+    </div>
+
+    <div id="finale">
+      <canvas id="finaleCanvas"></canvas>
+      <div class="finale-burst" id="finaleBurst" style="opacity: 0">
+        <div class="finale-burst-dot" id="finaleBurstDot"></div>
+      </div>
+      <div class="finale-content" id="finaleContent">
+        <div class="finale-scroll-viewport" id="finaleViewport">
+          <div class="finale-scroll-inner">
+            <div class="finale-pre">para você, com todo o meu amor ♥</div>
+            <div class="finale-text" id="finaleText"></div>
+            <div class="finale-name" id="finaleName"></div>
+            <div class="finale-photos" id="finalePhotos"></div>
+            <div class="finale-scroll-end-spacer" id="finaleScrollSpacer"></div>
+          </div>
+        </div>
+      </div>
+      <div id="heartsLayer"></div>
+    </div>
+    <div class="finale-resurrection" id="finaleResurrection">
+      <div class="finale-resurrection-inner">
+        <div class="finale-resurrection-question">
+          Quer voltar à nossa jornada desde o começo?
+        </div>
+        <div class="finale-resurrection-actions">
+          <button type="button" class="btn-restart" id="btnRestartYes">
+            Recomeçar a jornada ✦
+          </button>
+          <button
+            type="button"
+            class="btn-restart btn-restart-secondary"
+            id="btnRestartNo"
+          >
+            Ficar um pouco mais aqui
+          </button>
+        </div>
+      </div>
+    </div>
+    <audio id="introAudio" preload="auto"></audio>
+    <audio id="finaleAudio" preload="auto"></audio>
+    <audio id="bgMusic" preload="auto" loop></audio>
+
+    <script>
+      /* === PERSONALIZE AQUI === */
+      var CONFIG = {
+        textoIntro:
+          "Naquela noite, V\u00eanus brilhava mais forte do que o comum, como se o universo soubesse o que estava prestes a acontecer. A constela\u00e7\u00e3o de \u00d3rion apontava sua flecha na dire\u00e7\u00e3o do nosso futuro. As estrelas nunca se alinham por acaso \u2014 e naquele momento, elas preparavam algo muito especial.",
+        nomeDela: "Priscilla \ud83d\udc9b",
+        textoFinal:
+          "Dois meses atr\u00e1s, o universo conspirou para que dois mundos se encontrassem. Desde ent\u00e3o, cada amanhecer ao seu lado me faz acreditar que o destino existe de verdade. Voc\u00ea transformou o meu c\u00e9u em algo que eu nunca soube que precisava. Obrigado por ser a estrela mais bonita da minha vida. Te amo mais a cada dia.",
+        audioIntro: "audio/audioIntro.ogg",
+        audioFinale: "audio/audioFim.ogg",
+        audioBg: "audio/musicaFundo.mpeg",
+        audioBgVolume: 1,
+        audioBgVolumeFinale: 0.30,
+        audioIntroOffset: 0.9,
+        audioFinaleOffset: -0.4,
+        /* Velocidade do scroll suave (0.08 = mais suave, 0.2 = mais rápido) */
+        finaleScrollSmooth: 0.12,
+        /* Fotos que aparecem após o nome (estilo pós-créditos). Coloque as imagens na pasta fotos/
+           Cada item pode ser uma string (apenas o caminho) ou um objeto { src, caption }. */
+        fotosFinale: [
+          { src: "fotos/foto1.jpeg", caption: "Um pedacinho do nosso começo." },
+          { src: "fotos/foto2.jpeg", caption: "Seu sorriso que ilumina tudo." },
+          { src: "fotos/foto3.jpeg", caption: "Um momento simples, mas inesquecível." },
+          { src: "fotos/foto4.jpeg", caption: "O jeito que você deixa tudo mais leve." },
+          { src: "fotos/foto5.jpeg", caption: "Cada detalhe seu é arte para mim." },
+          { src: "fotos/foto6.jpeg", caption: "Nós dois, contra o mundo inteiro." },
+          { src: "fotos/foto7.jpeg", caption: "O universo sorriu quando te colocou na minha vida." }
+        ],
+        stars: [
+          {
+            name: "Estrela do In\u00edcio",
+            question: "Onde nos encontramos pela primeira vez?",
+            options: [
+              "Caxias Shopping",
+              "Pra\u00e7a da Duquesa",
+              "Pra\u00e7a Humai\u0301ta",
+              "Teatro Raul Cortez",
+            ],
+            correct: 1,
+            feedbackCorrect:
+              "Exatamente! Aquele momento ficou guardado para sempre no meu cora\u00e7\u00e3o. \u2728",
+            feedbackWrong:
+              "N\u00e3o foi bem assim... mas o que importa \u00e9 que estamos juntos agora. \ud83d\udc9b",
+          },
+          {
+            name: "Estrela da Coragem",
+            question:
+              "Qual dia da semana eu te mandei mensagem pedindo para te encontrar?",
+            options: [
+              "Segunda-feira",
+              "Quarta-feira",
+              "Sexta-feira",
+              "S\u00e1bado",
+            ],
+            correct: 2,
+            feedbackCorrect:
+              "Isso mesmo! Lembro como se fosse hoje. Que bom que eu tive coragem. \ud83c\udf19",
+            feedbackWrong:
+              "Hmm, n\u00e3o era isso... mas que bom que mandei a mensagem, n\u00e9? \ud83d\ude0a",
+          },
+          {
+            name: "Estrela dos Detalhes",
+            question: "Qual detalhe do seu corpo eu mais gosto?",
+            options: ["Olhos", "Bunda", "Cabelo", "Coxas"],
+            correct: 0,
+            feedbackCorrect:
+              "Voc\u00ea acertou\u2026 \u00e9 imposs\u00edvel n\u00e3o reparar. Mas o que me encanta \u00e9 o conjunto inteiro. \u2728",
+            feedbackWrong:
+              "Eu adoro cada detalhe seu\u2026 mas tem um que sempre prende meu olhar. \ud83d\ude0f\ud83d\udc9b",
+          },
+          {
+            name: "Estrela do Lugar",
+            question: "Onde comemos no nosso primeiro encontro?",
+            options: [
+              "Pizzaria Parme",
+              "Churrasp\u00e3o",
+              "Outback",
+              "Milkymoo",
+            ],
+            correct: 1,
+            feedbackCorrect:
+              "Aquele lugar ficar\u00e1 especial para sempre na minha mem\u00f3ria! \u2728",
+            feedbackWrong:
+              "Tsc tsc! Esse lugar foi especial demais para esquecer! \ud83d\ude04",
+          },
+          {
+            name: "Estrela da Mem\u00f3ria",
+            question:
+              "Qual \u00e9 a cor da camisa que eu usava no nosso primeiro encontro?",
+            options: ["Verde", "Branca", "Marrom", "Preta"],
+            correct: 3,
+            feedbackCorrect:
+              "Isso mesmo\u2026 preta. \ud83d\udda4 Um detalhe simples que virou parte do dia que mudou tudo. \u2728",
+            feedbackWrong:
+              "N\u00e3o foi essa\u2026 mas o que importava era o jeito que voc\u00ea me olhou. \ud83c\udf0c",
+          },
+          {
+            name: "Estrela do Apelido",
+            question:
+              "Qual \u00e9 o apelido favorito que eu tenho para te chamar?",
+            options: ["Ursinha", "Bebezinha", "Amorzinho", "Princesinha"],
+            correct: 3,
+            feedbackCorrect:
+              "Isso! Porque \u00e9 exatamente o que voc\u00ea \u00e9 para mim. \ud83d\udc9b",
+            feedbackWrong:
+              "Quase! Mas todos os apelidos que tenho para voc\u00ea s\u00e3o especiais. \ud83d\ude18",
+          },
+        ],
+        finalStar: {
+          name: "A Estrela de N\u00f3s",
+          prompt: "Uma \u00faltima estrela aguarda\u2026",
+        },
+      };
+
+      /* === GLOBALS === */
+      var bgCv, bgCtx;
+      var bgStars = [],
+        bgDust = [],
+        meteors = [],
+        animT = 0;
+      var warpSpeed = 0;
+      var warpActive = false;
+      /* Cores realistas de estrelas por temperatura (azul=quente, branco, amarelo, laranja, vermelho=frio) */
+      var STAR_COLORS = [
+        "#ffffff",
+        "#fff8e7",
+        "#ffe9a6",
+        "#ffd699",
+        "#ffb366",
+        "#a6d8ff",
+        "#c8e4ff",
+        "#ffccd5",
+        "#e8d4ff",
+      ];
+      var AC = null,
+        REV = null,
+        MASTER = null;
+      var ambientMaster = null,
+        ambientStarted = false;
+      var currentStarIdx = 0; // which star we're travelling to (0..5 = quiz, 6 = final)
+      var modalAnswered = false;
+      var wrongRetryTimeout = null;
+      var finaleTriggered = false;
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      /* === AUDIO === */
+      function getAC() {
+        if (!AC) {
+          AC = new (window.AudioContext || window.webkitAudioContext)();
+          MASTER = AC.createGain();
+          MASTER.gain.value = 0.82;
+          MASTER.connect(AC.destination);
+          var len = AC.sampleRate * 3.5,
+            buf = AC.createBuffer(2, len, AC.sampleRate);
+          for (var c = 0; c < 2; c++) {
+            var d = buf.getChannelData(c);
+            for (var i = 0; i < len; i++)
+              d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8);
+          }
+          REV = AC.createConvolver();
+          REV.buffer = buf;
+          REV.connect(MASTER);
+        }
+        return AC;
+      }
+      function playNote(freq, dur, vol, delay, type, wet) {
+        dur = dur || 0.5;
+        vol = vol || 0.08;
+        delay = delay || 0;
+        type = type || "sine";
+        wet = wet === undefined ? 0.72 : wet;
+        try {
+          var ac = getAC(),
+            osc = ac.createOscillator(),
+            env = ac.createGain(),
+            dry = ac.createGain();
+          var lfo = ac.createOscillator(),
+            lg = ac.createGain();
+          lfo.frequency.value = 4.5;
+          lg.gain.value = 2.5;
+          lfo.connect(lg);
+          lg.connect(osc.detune);
+          lfo.start(ac.currentTime + delay);
+          lfo.stop(ac.currentTime + delay + dur + 0.3);
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, ac.currentTime + delay);
+          env.gain.setValueAtTime(0, ac.currentTime + delay);
+          env.gain.linearRampToValueAtTime(vol, ac.currentTime + delay + 0.025);
+          env.gain.setValueAtTime(vol, ac.currentTime + delay + dur * 0.6);
+          env.gain.exponentialRampToValueAtTime(
+            0.0001,
+            ac.currentTime + delay + dur,
+          );
+          dry.gain.value = 1 - wet;
+          osc.connect(env);
+          env.connect(REV);
+          env.connect(dry);
+          dry.connect(MASTER);
+          osc.start(ac.currentTime + delay);
+          osc.stop(ac.currentTime + delay + dur + 0.1);
+        } catch (e) {}
+      }
+      var LYD = [261.63, 293.66, 329.63, 369.99, 392, 440, 493.88, 523.25];
+      var PEN = [220, 277.18, 329.63, 369.99, 440, 554.37, 659.25];
+      function sfxHover() {
+        playNote(PEN[4], 0.25, 0.04, 0, "sine", 0.88);
+      }
+      function sfxClick() {
+        [2, 4, 6].forEach(function (n, i) {
+          playNote(LYD[n], 0.4, 0.07, i * 0.07);
+        });
+      }
+      function sfxCorrect() {
+        [0, 2, 4, 7].forEach(function (n, i) {
+          playNote(LYD[n], 0.7, 0.075, i * 0.09);
+        });
+        setTimeout(function () {
+          [5, 6, 7].forEach(function (n, i) {
+            playNote(LYD[n] * 2, 0.35, 0.04, i * 0.06, "sine", 0.92);
+          });
+        }, 350);
+      }
+      function sfxWrong() {
+        playNote(220, 0.55, 0.07);
+        playNote(233, 0.55, 0.05, 0.06);
+      }
+      function sfxAllDone() {
+        LYD.forEach(function (f, i) {
+          playNote(f, 0.9, 0.06, i * 0.1);
+        });
+        setTimeout(function () {
+          LYD.forEach(function (f, i) {
+            playNote(f * 2, 0.6, 0.04, i * 0.08, "sine", 0.9);
+          });
+        }, 700);
+      }
+      function sfxFinale() {
+        [110, 138.59, 164.81, 220, 261.63, 329.63, 440, 523.25, 659.25].forEach(
+          function (f, i) {
+            playNote(f, 3, 0.055, i * 0.07, "sine", 0.92);
+          },
+        );
+      }
+      function sfxType() {
+        playNote(
+          LYD[Math.floor(Math.random() * LYD.length)] *
+            (Math.random() > 0.5 ? 2 : 1),
+          0.18,
+          0.013,
+          0,
+          "sine",
+          0.95,
+        );
+      }
+      function sfxMeteor() {
+        playNote(900 + Math.random() * 400, 0.15, 0.02);
+      }
+      function sfxArrive() {
+        [4, 6, 7].forEach(function (n, i) {
+          playNote(LYD[n], 0.8, 0.06, i * 0.12, "sine", 0.88);
+        });
+      }
+
+      function startAmbient() {
+        if (ambientStarted) return;
+        ambientStarted = true;
+        var ac = getAC();
+        ambientMaster = ac.createGain();
+        ambientMaster.gain.value = 0;
+        ambientMaster.connect(MASTER);
+        [
+          { freq: 110, vol: 0.01, lfoF: 0.028, lfoD: 0.006 },
+          { freq: 220, vol: 0.008, lfoF: 0.041, lfoD: 0.005 },
+          { freq: 277.18, vol: 0.007, lfoF: 0.033, lfoD: 0.004 },
+          { freq: 329.63, vol: 0.006, lfoF: 0.052, lfoD: 0.004 },
+          { freq: 369.99, vol: 0.005, lfoF: 0.019, lfoD: 0.003 },
+          { freq: 493.88, vol: 0.004, lfoF: 0.044, lfoD: 0.002 },
+        ].forEach(function (v) {
+          var osc = ac.createOscillator(),
+            env = ac.createGain(),
+            lfo = ac.createOscillator(),
+            lg = ac.createGain();
+          osc.type = "sine";
+          osc.frequency.value = v.freq * (1 + (Math.random() - 0.5) * 0.002);
+          lfo.type = "sine";
+          lfo.frequency.value = v.lfoF;
+          lg.gain.value = v.lfoD;
+          lfo.connect(lg);
+          lg.connect(env.gain);
+          env.gain.setValueAtTime(v.vol, ac.currentTime);
+          osc.connect(env);
+          var dry = ac.createGain();
+          dry.gain.value = 0.12;
+          env.connect(dry);
+          dry.connect(ambientMaster);
+          env.connect(REV);
+          lfo.start();
+          osc.start();
+        });
+        ambientMaster.gain.setValueAtTime(0, ac.currentTime);
+        ambientMaster.gain.linearRampToValueAtTime(0.32, ac.currentTime + 5);
+      }
+      function ambientUp() {
+        if (!ambientMaster) return;
+        var ac = getAC();
+        ambientMaster.gain.cancelScheduledValues(ac.currentTime);
+        ambientMaster.gain.setValueAtTime(
+          ambientMaster.gain.value || 0,
+          ac.currentTime,
+        );
+        ambientMaster.gain.linearRampToValueAtTime(0.48, ac.currentTime + 4);
+      }
+      function startBgMusic() {
+        if (!CONFIG.audioBg) return;
+        var bg = document.getElementById("bgMusic");
+        if (!bg) return;
+        if (!bg.src) bg.src = CONFIG.audioBg;
+        bg.volume = CONFIG.audioBgVolume != null ? CONFIG.audioBgVolume : 0.15;
+        bg.loop = true;
+        bg
+          .play()
+          .then(function () {})
+          .catch(function () {});
+      }
+
+      function setBgMusicVolume(vol) {
+        var bg = document.getElementById("bgMusic");
+        if (bg && !isNaN(vol) && vol >= 0 && vol <= 1) bg.volume = vol;
+      }
+
+      function ensureAudioStarted() {
+        try {
+          if (!ambientStarted) startAmbient();
+        } catch (e) {}
+        startBgMusic();
+        try {
+          var ac = getAC();
+          if (ac && ac.state === "suspended") {
+            ac.resume().catch(function () {});
+          }
+        } catch (e) {}
+      }
+
+      /* === BACKGROUND — universo realista com estrelas, poeira e estrelas cadentes === */
+      function initBg() {
+        bgCv = document.getElementById("bgCanvas");
+        bgCtx = bgCv.getContext("2d");
+        bgCv.width = innerWidth;
+        bgCv.height = innerHeight;
+        bgStars = [];
+        for (var i = 0; i < 1200; i++) {
+          var rnd = Math.random();
+          var mag =
+            rnd < 0.03
+              ? 1.8 + Math.random() * 0.7
+              : rnd < 0.15
+                ? 1 + Math.random() * 0.8
+                : 0.2 + Math.random() * 0.8;
+          bgStars.push({
+            x: Math.random() * bgCv.width,
+            y: Math.random() * bgCv.height,
+            z: Math.random() * bgCv.width,
+            r: mag,
+            color: STAR_COLORS[Math.floor(Math.random() * STAR_COLORS.length)],
+            twinklePhase: Math.random() * Math.PI * 2,
+            twinkleSpeed: 0.8 + Math.random() * 1.4,
+          });
+        }
+        bgDust = [];
+        for (var j = 0; j < 450; j++) {
+          var sz = Math.random() > 0.7 ? 1.8 : 0.8 + Math.random() * 0.6;
+          bgDust.push({
+            x: Math.random() * bgCv.width,
+            y: Math.random() * bgCv.height,
+            z: Math.random() * bgCv.width,
+            opacity: Math.random() * 0.06 + 0.01,
+            size: sz,
+            drift: (Math.random() - 0.5) * 0.15,
+            colorRnd: Math.random(),
+          });
+        }
+        meteors = [];
+      }
+
+      function spawnMeteor() {
+        if (!bgCv || meteors.length >= 3) return;
+        var side = Math.random();
+        var m;
+        if (side < 0.35) {
+          m = {
+            x: Math.random() * bgCv.width * 1.2 - 80,
+            y: -60,
+            vx: 1.8 + Math.random() * 2.5,
+            vy: 2.5 + Math.random() * 2,
+          };
+        } else if (side < 0.7) {
+          m = {
+            x: bgCv.width + 80,
+            y: Math.random() * bgCv.height * 0.5,
+            vx: -2.2 - Math.random() * 2,
+            vy: 1.5 + Math.random() * 2,
+          };
+        } else {
+          m = {
+            x: Math.random() * bgCv.width,
+            y: Math.random() * bgCv.height * 0.3,
+            vx: -1.5 - Math.random() * 1.5,
+            vy: 2 + Math.random() * 2.5,
+          };
+        }
+        m.tailLen = 180 + Math.random() * 220;
+        m.trailW = 2 + Math.random() * 1.5;
+        m.intensity = 0.6 + Math.random() * 0.4;
+        meteors.push(m);
+        sfxMeteor();
+      }
+      setInterval(function () {
+        if (Math.random() < 0.4) spawnMeteor();
+      }, 5500);
+      setTimeout(function () {
+        spawnMeteor();
+      }, 2800);
+
+      function drawBg() {
+        if (!bgCv || !bgCtx) return;
+        var W = bgCv.width,
+          H = bgCv.height,
+          cx = W / 2,
+          cy = H / 2,
+          sp = warpSpeed;
+        var t = animT * 0.06;
+
+        bgCtx.fillStyle = "#020510";
+        bgCtx.fillRect(0, 0, W, H);
+
+        /* Nebulosas dinâmicas (opacidade sutilmente animada) */
+        var nebPulse = 0.88 + Math.sin(t * 0.4) * 0.08;
+        var nb = bgCtx.createRadialGradient(
+          W * 0.28,
+          H * 0.38,
+          20,
+          W * 0.28,
+          H * 0.38,
+          Math.max(W, H) * 0.6,
+        );
+        nb.addColorStop(0, "rgba(100,60,180," + 0.18 * nebPulse + ")");
+        nb.addColorStop(0.4, "rgba(50,100,200," + 0.08 * nebPulse + ")");
+        nb.addColorStop(0.7, "rgba(20,50,120,.03)");
+        nb.addColorStop(1, "rgba(0,0,0,0)");
+        bgCtx.fillStyle = nb;
+        bgCtx.fillRect(0, 0, W, H);
+        var nb2 = bgCtx.createRadialGradient(
+          W * 0.78,
+          H * 0.55,
+          10,
+          W * 0.78,
+          H * 0.55,
+          W * 0.45,
+        );
+        nb2.addColorStop(0, "rgba(80,30,140," + 0.12 * nebPulse + ")");
+        nb2.addColorStop(0.5, "rgba(30,70,150,.05)");
+        nb2.addColorStop(1, "rgba(0,0,0,0)");
+        bgCtx.fillStyle = nb2;
+        bgCtx.fillRect(0, 0, W, H);
+        var nb3 = bgCtx.createRadialGradient(
+          W * 0.5,
+          H * 0.85,
+          0,
+          W * 0.5,
+          H * 0.85,
+          H * 0.7,
+        );
+        nb3.addColorStop(0, "rgba(60,80,160,.04)");
+        nb3.addColorStop(1, "transparent");
+        bgCtx.fillStyle = nb3;
+        bgCtx.fillRect(0, 0, W, H);
+
+        /* Poeira estelar (drift lateral + tamanho variável + leve cor) */
+        bgDust.forEach(function (p) {
+          p.z -= sp * 0.5;
+          p.x += p.drift;
+          if (p.z <= 0) {
+            p.z = W;
+            p.x = Math.random() * W;
+            p.y = Math.random() * H;
+          }
+          if (p.x < 0 || p.x > W) p.x = (p.x + W) % W;
+          var sx = (p.x - cx) * (W / p.z) + cx,
+            sy = (p.y - cy) * (W / p.z) + cy;
+          if (sx < 0 || sx > W || sy < 0 || sy > H) return;
+          var op = p.opacity * (1 - (p.z / W) * 0.4);
+          var r = 255,
+            g = 255,
+            b = 255;
+          if (p.colorRnd < 0.15) {
+            r = 200;
+            g = 220;
+            b = 255;
+          } else if (p.colorRnd < 0.28) {
+            r = 255;
+            g = 240;
+            b = 255;
+          } else if (p.colorRnd < 0.38) {
+            r = 255;
+            g = 230;
+            b = 200;
+          }
+          bgCtx.fillStyle = "rgba(" + r + "," + g + "," + b + "," + op + ")";
+          bgCtx.beginPath();
+          bgCtx.arc(sx, sy, p.size * (1 - (p.z / W) * 0.5), 0, Math.PI * 2);
+          bgCtx.fill();
+        });
+
+        /* Estrelas com cintilação e halos */
+        bgStars.forEach(function (s) {
+          s.z -= sp;
+          if (s.z <= 0) {
+            s.z = W;
+            s.x = Math.random() * W;
+            s.y = Math.random() * H;
+          }
+          var sx = (s.x - cx) * (W / s.z) + cx,
+            sy = (s.y - cy) * (W / s.z) + cy;
+          if (sx < 0 || sx > W || sy < 0 || sy > H) return;
+          var baseSize = Math.max(0.25, (1 - s.z / W) * s.r * 1.8);
+          var twinkle =
+            0.72 +
+            Math.abs(Math.sin(t * s.twinkleSpeed + s.twinklePhase)) * 0.35;
+          var size = baseSize * twinkle;
+          if (sp > 8) {
+            var prevZ = s.z + sp,
+              px = (s.x - cx) * (W / prevZ) + cx,
+              py = (s.y - cy) * (W / prevZ) + cy;
+            var g = bgCtx.createLinearGradient(px, py, sx, sy);
+            g.addColorStop(0, "rgba(255,255,255,0)");
+            g.addColorStop(0.7, s.color);
+            g.addColorStop(1, s.color);
+            bgCtx.beginPath();
+            bgCtx.moveTo(px, py);
+            bgCtx.lineTo(sx, sy);
+            bgCtx.strokeStyle = g;
+            bgCtx.lineWidth = size * 0.9;
+            bgCtx.stroke();
+          } else {
+            if (s.r > 1.2) {
+              var halo = bgCtx.createRadialGradient(
+                sx,
+                sy,
+                0,
+                sx,
+                sy,
+                size * 5,
+              );
+              halo.addColorStop(0, "rgba(255,255,255,.2)");
+              halo.addColorStop(0.4, "rgba(240,240,255,.06)");
+              halo.addColorStop(1, "rgba(255,255,255,0)");
+              bgCtx.fillStyle = halo;
+              bgCtx.beginPath();
+              bgCtx.arc(sx, sy, size * 5, 0, Math.PI * 2);
+              bgCtx.fill();
+            }
+            bgCtx.fillStyle = s.color;
+            bgCtx.globalAlpha = twinkle;
+            bgCtx.beginPath();
+            bgCtx.arc(sx, sy, size, 0, Math.PI * 2);
+            bgCtx.fill();
+            bgCtx.globalAlpha = 1;
+          }
+        });
+
+        /* Estrelas cadentes realistas (trilha longa, gradiente suave) */
+        meteors = meteors.filter(function (m) {
+          return m.y < H + 500 && m.x > -200;
+        });
+        meteors.forEach(function (m) {
+          m.x += m.vx;
+          m.y += m.vy;
+          var dx = -m.vx * (m.tailLen / Math.hypot(m.vx, m.vy));
+          var dy = -m.vy * (m.tailLen / Math.hypot(m.vx, m.vy));
+          var ex = m.x + dx,
+            ey = m.y + dy;
+          var g = bgCtx.createLinearGradient(m.x, m.y, ex, ey);
+          g.addColorStop(0, "rgba(255,255,255," + m.intensity + ")");
+          g.addColorStop(0.08, "rgba(255,245,200,.9)");
+          g.addColorStop(0.25, "rgba(255,220,120,.5)");
+          g.addColorStop(0.5, "rgba(255,180,80,.25)");
+          g.addColorStop(0.8, "rgba(200,140,60,.06)");
+          g.addColorStop(1, "rgba(255,255,255,0)");
+          bgCtx.strokeStyle = g;
+          bgCtx.lineWidth = m.trailW;
+          bgCtx.lineCap = "round";
+          bgCtx.beginPath();
+          bgCtx.moveTo(m.x, m.y);
+          bgCtx.lineTo(ex, ey);
+          bgCtx.stroke();
+          bgCtx.beginPath();
+          bgCtx.arc(m.x, m.y, 2.5, 0, Math.PI * 2);
+          bgCtx.fillStyle = "rgba(255,255,255," + m.intensity + ")";
+          bgCtx.fill();
+        });
+
+        animT += 0.5;
+      }
+
+      /* === WARP TRAVEL === */
+      function warpTravel(durationMs, peakSpeed, onArrival) {
+        if (warpActive) return;
+        warpActive = true;
+        var start = performance.now(),
+          half = durationMs * 0.5,
+          base = Math.max(warpSpeed, 0);
+        function tick(now) {
+          var t = Math.min(now - start, durationMs),
+            p,
+            s;
+          if (t < half) {
+            p = t / half;
+            s = base + (peakSpeed - base) * p * p;
+          } else {
+            p = (t - half) / half;
+            s = peakSpeed - (peakSpeed - 3.5) * Math.min(p, 1);
+          }
+          warpSpeed = Math.max(0, s);
+          if (t < durationMs) {
+            requestAnimationFrame(tick);
+          } else {
+            warpSpeed = 3.5;
+            warpActive = false;
+            if (onArrival) onArrival();
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+
+      /* Decelerate to a full stop */
+      function warpStop(durationMs, onStopped) {
+        if (warpActive) return;
+        warpActive = true;
+        var start = performance.now(),
+          startSpeed = warpSpeed;
+        function tick(now) {
+          var t = Math.min(now - start, durationMs);
+          var p = t / durationMs;
+          warpSpeed = startSpeed * (1 - Math.pow(p, 1.5));
+          if (t < durationMs) {
+            requestAnimationFrame(tick);
+          } else {
+            warpSpeed = 0;
+            warpActive = false;
+            if (onStopped) onStopped();
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+
+      /* === TYPEWRITER === */
+      function typewrite(el, text, spd) {
+        spd = spd || 38;
+        return new Promise(function (res) {
+          el.textContent = "";
+          var i = 0;
+          var t = setInterval(function () {
+            if (i < text.length) {
+              el.textContent += text[i++];
+            } else {
+              clearInterval(t);
+              setTimeout(res, 400);
+            }
+          }, spd);
+        });
+      }
+
+      function typewriteWithAudio(
+        el,
+        text,
+        audioEl,
+        audioSrc,
+        fallbackMs,
+        onDone,
+        onTick,
+        offsetSec,
+      ) {
+        offsetSec = offsetSec || 0;
+        el.textContent = "";
+        function runTypewriter(intervalMs) {
+          var i = 0;
+          var t = setInterval(function () {
+            if (i < text.length) {
+              el.textContent += text[i++];
+              if (onTick && i % 9 === 0) onTick();
+            } else {
+              clearInterval(t);
+              if (onDone) setTimeout(onDone, 400);
+            }
+          }, intervalMs || 38);
+        }
+        if (!audioSrc || !audioEl) {
+          runTypewriter(fallbackMs || 38);
+          return;
+        }
+        audioEl.src = audioSrc;
+        audioEl.load();
+        var fallbackTimeout = setTimeout(function () {
+          runTypewriter(fallbackMs || 38);
+        }, 5000);
+        function clearFallback() {
+          clearTimeout(fallbackTimeout);
+        }
+        function startSynced() {
+          clearFallback();
+          var duration = audioEl.duration;
+          if (duration <= 0 || !isFinite(duration)) {
+            runTypewriter(fallbackMs || 38);
+            return;
+          }
+          audioEl.currentTime = 0;
+          audioEl
+            .play()
+            .then(function () {
+              var len = text.length;
+              var lastTickBlock = -1;
+              var effDuration = Math.max(0.1, duration - offsetSec);
+              function update() {
+                var t = audioEl.currentTime;
+                var effT = Math.max(0, t - offsetSec);
+                var i = Math.floor((effT / effDuration) * len);
+                if (i > len) i = len;
+                el.textContent = text.substring(0, i);
+                if (onTick) {
+                  var block = Math.floor(i / 9);
+                  if (block > lastTickBlock) {
+                    lastTickBlock = block;
+                    onTick();
+                  }
+                }
+                if (t >= duration - 0.05 || audioEl.ended) {
+                  el.textContent = text;
+                  if (onDone) setTimeout(onDone, 400);
+                  return;
+                }
+                requestAnimationFrame(update);
+              }
+              requestAnimationFrame(update);
+            })
+            .catch(function () {
+              runTypewriter(fallbackMs || 38);
+            });
+        }
+        if (audioEl.readyState >= 1) {
+          startSynced();
+        } else {
+          audioEl.addEventListener(
+            "loadedmetadata",
+            function () {
+              clearFallback();
+              startSynced();
+            },
+            { once: true },
+          );
+          audioEl.addEventListener(
+            "error",
+            function () {
+              clearFallback();
+              runTypewriter(fallbackMs || 38);
+            },
+            { once: true },
+          );
+        }
+      }
+
+      /* === INTRO === */
+      function startIntro() {
+        warpSpeed = 0;
+        $("intro").classList.add("active");
+        if (CONFIG.audioIntro) {
+          var introAudio = $("introAudio");
+          introAudio.src = CONFIG.audioIntro;
+          introAudio.load();
+        }
+        setTimeout(function () {
+          typewriteWithAudio(
+            $("skyText"),
+            CONFIG.textoIntro,
+            $("introAudio"),
+            CONFIG.audioIntro,
+            30,
+            function () {
+              setTimeout(function () {
+                $("btnEnter").classList.add("show");
+              }, 400);
+            },
+            null,
+            CONFIG.audioIntroOffset,
+          );
+        }, 1800);
+      }
+
+      /* === INTRO -> JOURNEY === */
+      function goToMap() {
+        startAmbient();
+        var intro = $("intro");
+        Array.prototype.slice.call(intro.children).forEach(function (el, i) {
+          el.style.transition =
+            "opacity .5s ease " +
+            i * 0.07 +
+            "s, transform .6s ease " +
+            i * 0.07 +
+            "s";
+          el.style.opacity = "0";
+          el.style.transform = "translateY(-50px)";
+        });
+        setTimeout(function () {
+          intro.classList.remove("active");
+          ambientUp();
+          // Show progress counter
+          $("progressWrap").classList.add("show");
+          updateProgress();
+          // Start travelling to first star
+          travelToStar(0);
+        }, 650);
+      }
+
+      /* === JOURNEY ENGINE ===
+       travelToStar(idx): warp then decelerate then reveal beacon
+       idx 0..5 = quiz stars, idx 6 = final star
+    */
+      function travelToStar(idx) {
+        currentStarIdx = idx;
+        var isFinal = idx === CONFIG.stars.length;
+
+        // Travel duration gets a bit longer each star (sense of distance)
+        var travelMs = 2000 + idx * 300;
+        var peak = 20 + idx * 2;
+
+        // Launch warp
+        warpTravel(travelMs, peak, function () {
+          // Arrived — decelerate to a stop
+          warpStop(800, function () {
+            // Show the star beacon
+            revealBeacon(idx, isFinal);
+          });
+        });
+      }
+
+      function revealBeacon(idx, isFinal) {
+        var beacon = $("starBeacon");
+        var dot = $("beaconDot");
+        var name = $("beaconName");
+        var prompt = $("beaconPrompt");
+
+        if (isFinal) {
+          beacon.classList.add("is-final");
+          name.textContent = CONFIG.finalStar.name;
+          prompt.textContent = CONFIG.finalStar.prompt;
+        } else {
+          beacon.classList.remove("is-final");
+          name.textContent = CONFIG.stars[idx].name;
+          prompt.textContent = "Clique para explorar";
+        }
+
+        // Pulse in
+        beacon.classList.add("visible");
+        sfxArrive();
+
+        // Hook click
+        dot.onclick = function () {
+          if (isFinal) {
+            beacon.classList.remove("visible");
+            sfxFinale();
+            triggerFinale();
+          } else {
+            beacon.classList.remove("visible");
+            sfxClick();
+            openQuestion(idx);
+          }
+        };
+      }
+
+      /* === MODAL === */
+      function openQuestion(idx) {
+        if (wrongRetryTimeout) {
+          clearTimeout(wrongRetryTimeout);
+          wrongRetryTimeout = null;
+        }
+        modalAnswered = false;
+        var s = CONFIG.stars[idx];
+        $("mStarName").textContent = "\u2726  " + s.name + "  \u2726";
+        $("mQuestion").textContent = s.question;
+        $("mFeedback").textContent = "";
+        $("mFeedback").className = "modal-feedback";
+        $("btnContinue").className = "modal-continue"; // hide
+        var opts = $("mOptions");
+        opts.innerHTML = "";
+        s.options.forEach(function (t, i) {
+          var btn = document.createElement("button");
+          btn.className = "opt-btn";
+          btn.textContent = t;
+          (function (ci) {
+            btn.addEventListener("click", function () {
+              selectAnswer(idx, ci);
+            });
+          })(i);
+          opts.appendChild(btn);
+        });
+        $("modal").classList.add("open");
+      }
+
+      function selectAnswer(starIdx, chosen) {
+        if (modalAnswered) return;
+        var s = CONFIG.stars[starIdx],
+          isOk = chosen === s.correct;
+        if (isOk) {
+          modalAnswered = true;
+          sfxCorrect();
+          document.querySelectorAll(".opt-btn").forEach(function (b, i) {
+            b.disabled = true;
+            if (i === chosen) b.classList.add("is-correct");
+          });
+          $("mFeedback").textContent = s.feedbackCorrect;
+          $("mFeedback").className = "modal-feedback show fb-correct";
+          updateProgress();
+          // Show continue button after a moment
+          setTimeout(function () {
+            $("btnContinue").className = "modal-continue show";
+          }, 1200);
+        } else {
+          sfxWrong();
+          document.querySelectorAll(".opt-btn").forEach(function (b, i) {
+            b.disabled = true;
+            if (i === chosen) b.classList.add("is-wrong");
+          });
+          $("mFeedback").textContent = s.feedbackWrong;
+          $("mFeedback").className = "modal-feedback show fb-wrong";
+          wrongRetryTimeout = setTimeout(function () {
+            wrongRetryTimeout = null;
+            document.querySelectorAll(".opt-btn").forEach(function (b) {
+              b.disabled = false;
+              b.classList.remove("is-wrong");
+            });
+            $("mFeedback").className = "modal-feedback";
+          }, 1600);
+        }
+      }
+
+      function continueJourney() {
+        $("modal").classList.remove("open");
+        var next = currentStarIdx + 1;
+        // Small pause before warping again
+        setTimeout(function () {
+          travelToStar(next);
+        }, 600);
+      }
+
+      function updateProgress() {
+        var answered = currentStarIdx; // stars answered = current index (we only advance on correct)
+        var n = Math.min(answered, CONFIG.stars.length);
+        $("progressLabel").textContent =
+          n + " / " + CONFIG.stars.length + " estrelas";
+        $("progressFill").style.width = (n / CONFIG.stars.length) * 100 + "%";
+      }
+
+      /* === FINALE === */
+      function goToFinaleForTest() {
+        if (finaleTriggered) return;
+        startAmbient();
+        $("intro").classList.remove("active");
+        $("progressWrap").classList.add("show");
+        currentStarIdx = CONFIG.stars.length;
+        updateProgress();
+        triggerFinale();
+      }
+
+      function triggerFinale() {
+        if (finaleTriggered) return;
+        finaleTriggered = true;
+        var fin = $("finale");
+        fin.classList.add("active");
+        var fc = $("finaleCanvas");
+        fc.width = innerWidth;
+        fc.height = innerHeight;
+        var fctx = fc.getContext("2d"),
+          particles = [],
+          pActive = true;
+        var cx = fc.width / 2,
+          cy = fc.height / 2;
+        for (var i = 0; i < 360; i++) {
+          var a = Math.random() * Math.PI * 2,
+            spd = Math.random() * 6 + 1.5;
+          particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd - Math.random() * 2.5,
+            r: Math.random() * 2.5 + 0.4,
+            al: 1,
+            gold: Math.random() > 0.4,
+            large: Math.random() > 0.85,
+          });
+        }
+        function drawP() {
+          fctx.fillStyle = "rgba(0,0,0,.06)";
+          fctx.fillRect(0, 0, fc.width, fc.height);
+          particles.forEach(function (p) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.045;
+            p.al -= 0.004;
+            if (p.al > 0) {
+              fctx.beginPath();
+              fctx.arc(p.x, p.y, p.large ? p.r * 1.7 : p.r, 0, Math.PI * 2);
+              fctx.fillStyle = p.gold
+                ? "rgba(240,192,96," + p.al + ")"
+                : "rgba(255,255,255," + p.al + ")";
+              fctx.fill();
+            }
+          });
+          if (
+            pActive &&
+            particles.some(function (p) {
+              return p.al > 0;
+            })
+          )
+            requestAnimationFrame(drawP);
+        }
+        setTimeout(function () {
+          var bEl = $("finaleBurst");
+          bEl.style.opacity = "1";
+          bEl.style.transition = "opacity .4s ease";
+          requestAnimationFrame(drawP);
+          $("finaleBurstDot").style.animation =
+            "burstExpand 2.4s ease-out forwards";
+          setTimeout(function () {
+            bEl.style.opacity = "0";
+            pActive = false;
+            setTimeout(function () {
+              setBgMusicVolume(CONFIG.audioBgVolumeFinale != null ? CONFIG.audioBgVolumeFinale : 0.05);
+              $("finaleContent").classList.add("show");
+              setTimeout(function () {
+                var vp = $("finaleViewport");
+                if (vp) vp.scrollTop = 0;
+                typewriteFinalText();
+              }, 100);
+              setTimeout(spawnHearts, 4000);
+            }, 800);
+          }, 2300);
+        }, 800);
+      }
+
+      var finaleScrollTarget = 0;
+      var finaleScrollRaf = null;
+
+      function setFinaleScrollTarget() {
+        var vp = $("finaleViewport");
+        if (vp) finaleScrollTarget = Math.max(0, vp.scrollHeight - vp.clientHeight);
+      }
+
+      function smoothScrollFinaleLoop() {
+        var vp = $("finaleViewport");
+        if (!vp || !finaleTriggered) return;
+        var current = vp.scrollTop;
+        var target = finaleScrollTarget;
+        var smooth = CONFIG.finaleScrollSmooth != null ? CONFIG.finaleScrollSmooth : 0.12;
+        var diff = target - current;
+        if (Math.abs(diff) > 1) {
+          vp.scrollTop = current + diff * smooth;
+        }
+        finaleScrollRaf = requestAnimationFrame(smoothScrollFinaleLoop);
+      }
+
+      function startFinaleSmoothScroll() {
+        setFinaleScrollTarget();
+        if (finaleScrollRaf) cancelAnimationFrame(finaleScrollRaf);
+        smoothScrollFinaleLoop();
+      }
+
+      function stopFinaleSmoothScroll() {
+        if (finaleScrollRaf) {
+          cancelAnimationFrame(finaleScrollRaf);
+          finaleScrollRaf = null;
+        }
+      }
+
+      function typewriteFinalText() {
+        var el = $("finaleText"),
+          nm = $("finaleName"),
+          photosEl = $("finalePhotos"),
+          text = (CONFIG && CONFIG.textoFinal) ? CONFIG.textoFinal : "";
+        if (!el) return;
+        startFinaleSmoothScroll();
+        function showNameAndHearts() {
+          nm.textContent = CONFIG.nomeDela;
+          nm.style.opacity = "1";
+          sfxAllDone();
+          setFinaleScrollTarget();
+          setTimeout(startFinalePhotos, 1800);
+        }
+        function startFinalePhotos() {
+          var fotos = CONFIG.fotosFinale;
+          if (!fotos || !fotos.length || !photosEl) {
+            scheduleResurrection(2400);
+            return;
+          }
+
+          // Normaliza para sempre termos { src, caption }
+          var list = [];
+          for (var i = 0; i < fotos.length; i++) {
+            var data = fotos[i];
+            var src =
+              typeof data === "string" ? data : (data && data.src) || "";
+            if (!src) continue;
+            var caption =
+              typeof data === "string"
+                ? "Foto " + (i + 1)
+                : data.caption || "Foto " + (i + 1);
+            list.push({ src: src, caption: caption });
+          }
+          if (!list.length) {
+            scheduleResurrection(2400);
+            return;
+          }
+
+          var idx = 0;
+          var resurrectionScheduled = false;
+
+          function renderPhoto() {
+            photosEl.innerHTML = "";
+            var item = list[idx];
+
+            var card = document.createElement("div");
+            card.className = "finale-polaroid";
+
+            var inner = document.createElement("div");
+            inner.className = "finale-polaroid-inner";
+
+            var img = document.createElement("img");
+            img.className = "finale-photo";
+            img.src = item.src;
+            img.alt = item.caption;
+
+            var cap = document.createElement("div");
+            cap.className = "finale-polaroid-caption";
+            cap.textContent = item.caption;
+
+            img.onerror = function () {
+              card.style.display = "none";
+            };
+            img.onload = function () {
+              setFinaleScrollTarget();
+            };
+
+            inner.appendChild(img);
+            inner.appendChild(cap);
+            card.appendChild(inner);
+            photosEl.appendChild(card);
+
+            // Navegação entre fotos
+            var nav = document.createElement("div");
+            nav.className = "finale-photos-nav";
+
+            var counter = document.createElement("div");
+            counter.className = "finale-photos-counter";
+            counter.textContent = (idx + 1) + " / " + list.length;
+
+            var btnWrap = document.createElement("div");
+            btnWrap.className = "finale-photos-buttons";
+
+            var btnPrev = document.createElement("button");
+            btnPrev.type = "button";
+            btnPrev.className = "finale-photos-arrow";
+            btnPrev.textContent = "↑";
+            btnPrev.disabled = idx === 0;
+
+            var btnNext = document.createElement("button");
+            btnNext.type = "button";
+            btnNext.className = "finale-photos-arrow";
+            btnNext.textContent = "↓";
+            btnNext.disabled = idx === list.length - 1;
+
+            btnPrev.addEventListener("click", function () {
+              if (idx > 0) {
+                idx--;
+                renderPhoto();
+              }
+            });
+            btnNext.addEventListener("click", function () {
+              if (idx < list.length - 1) {
+                idx++;
+                renderPhoto();
+              }
+            });
+
+            btnWrap.appendChild(btnPrev);
+            btnWrap.appendChild(btnNext);
+            nav.appendChild(counter);
+            nav.appendChild(btnWrap);
+            photosEl.appendChild(nav);
+
+            setFinaleScrollTarget();
+
+            // Quando chegar na última foto, agenda o "renascer" automático
+            if (idx === list.length - 1 && !resurrectionScheduled) {
+              resurrectionScheduled = true;
+              scheduleResurrection(3200);
+            }
+          }
+
+          renderPhoto();
+        }
+        function scheduleResurrection(delayMs) {
+          setTimeout(function () {
+            var spacer = $("finaleScrollSpacer");
+            if (spacer) spacer.classList.add("visible");
+            setFinaleScrollTarget();
+            var vp = $("finaleViewport");
+            var targetScroll = vp ? vp.scrollHeight - vp.clientHeight : 0;
+            if (vp) {
+              var animateToEnd = function () {
+                vp.scrollTop += (targetScroll - vp.scrollTop) * 0.08;
+                if (vp.scrollTop < targetScroll - 2) {
+                  requestAnimationFrame(animateToEnd);
+                } else {
+                  stopFinaleSmoothScroll();
+                  setTimeout(triggerResurrection, 800);
+                }
+              };
+              animateToEnd();
+            } else {
+              stopFinaleSmoothScroll();
+              setTimeout(triggerResurrection, 800);
+            }
+          }, delayMs);
+        }
+        typewriteWithAudio(
+          el,
+          text,
+          $("finaleAudio"),
+          CONFIG.audioFinale,
+          52,
+          function () {
+            setTimeout(showNameAndHearts, 1200);
+          },
+          function () {
+            sfxType();
+            setFinaleScrollTarget();
+          },
+          CONFIG.audioFinaleOffset,
+        );
+      }
+
+      function triggerResurrection() {
+        var res = $("finaleResurrection");
+        if (res) res.classList.add("active");
+        setBgMusicVolume(0);
+      }
+
+      function resetToIntro() {
+        stopFinaleSmoothScroll();
+        var fin = $("finale");
+        var res = $("finaleResurrection");
+        var intro = $("intro");
+        if (fin) fin.classList.remove("active");
+        finaleTriggered = false;
+        currentStarIdx = 0;
+        var pw = $("progressWrap");
+        if (pw) pw.classList.remove("show");
+        var beacon = $("starBeacon");
+        if (beacon) beacon.classList.remove("visible");
+        var fc = $("finaleContent");
+        var vp = $("finaleViewport");
+        if (fc) fc.classList.remove("show");
+        if (vp) vp.scrollTop = 0;
+        var ft = $("finaleText");
+        var fn = $("finaleName");
+        var fp = $("finalePhotos");
+        var hl = $("heartsLayer");
+        if (ft) ft.textContent = "";
+        if (fn) { fn.textContent = ""; fn.style.opacity = "0"; }
+        if (fp) fp.innerHTML = "";
+        if (hl) hl.innerHTML = "";
+        var spacer = $("finaleScrollSpacer");
+        if (spacer) spacer.classList.remove("visible");
+        Array.prototype.slice.call(intro.children).forEach(function (el) {
+          el.style.opacity = "";
+          el.style.transform = "";
+          el.style.transition = "";
+        });
+        $("skyText").textContent = "";
+        $("btnEnter").classList.remove("show");
+        intro.classList.add("active");
+        startIntro();
+        setTimeout(function () {
+          if (res) res.classList.remove("active");
+        }, 100);
+      }
+
+      function spawnHearts() {
+        var layer = $("heartsLayer"),
+          gl = [
+            "\ud83d\udc9b",
+            "\u2728",
+            "\u2b50",
+            "\ud83d\udcab",
+            "\ud83c\udf1f",
+            "\u2726",
+          ];
+        var iv = setInterval(function () {
+          if (!finaleTriggered) {
+            clearInterval(iv);
+            return;
+          }
+          var h = document.createElement("div");
+          h.className = "heart-p";
+          h.style.setProperty("--dx", (Math.random() - 0.5) * 80 + "px");
+          h.style.setProperty("--dx2", (Math.random() - 0.5) * 180 + "px");
+          h.style.left = Math.random() * 95 + "%";
+          h.style.animationDuration = Math.random() * 3.5 + 5 + "s";
+          h.style.animationDelay = Math.random() * 0.8 + "s";
+          h.style.fontSize = Math.random() * 1.2 + 0.75 + "rem";
+          h.textContent = gl[Math.floor(Math.random() * gl.length)];
+          layer.appendChild(h);
+          setTimeout(function () {
+            h.remove();
+          }, 9000);
+        }, 520);
+      }
+
+      /* === INIT === */
+      window.addEventListener("load", function () {
+        initBg();
+        (function loop() {
+          drawBg();
+          requestAnimationFrame(loop);
+        })();
+        window.addEventListener("resize", function () {
+          initBg();
+        });
+
+        // Inicia a jornada e os áudios no primeiro clique/toque do usuário
+        var started = false;
+        function startExperience() {
+          if (started) return;
+          started = true;
+          ensureAudioStarted();
+          startIntro();
+        }
+
+        document.addEventListener(
+          "click",
+          function () {
+            startExperience();
+          },
+          { once: true },
+        );
+        document.addEventListener(
+          "touchstart",
+          function () {
+            startExperience();
+          },
+          { once: true, passive: true },
+        );
+
+        var btnYes = $("btnRestartYes");
+        if (btnYes) {
+          btnYes.addEventListener("click", function () {
+            resetToIntro();
+          });
+        }
+        var btnNo = $("btnRestartNo");
+        if (btnNo) {
+          btnNo.addEventListener("click", function () {
+            // Mantém o final na tela, apenas fecha a pergunta
+            var res = $("finaleResurrection");
+            if (res) res.classList.remove("active");
+          });
+        }
+      });
+    </script>
+  </body>
+</html>
